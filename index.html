@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WarFacts Airstrike Dodge</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, #0a0a0a, #222);
+    }
+    #ui {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: rgba(0,0,0,0.9);
+      color: white;
+      text-align: center;
+    }
+    button {
+      padding: 10px 20px;
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    #backBtn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 6px 14px;
+      font-size: 14px;
+      background: crimson;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  
+  <!-- UI overlay -->
+  <div id="ui">
+    <h1>Welcome to the WarFacts Game</h1>
+    <p>Enjoy dodging the airstrikes!</p>
+    <button id="startBtn">Start</button>
+  </div>
+
+  <button id="backBtn">Back</button>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let score = 0;
+    let gameOver = false;
+    let gameRunning = false;
+    let missiles = [];
+    let player;
+
+    // UI
+    const ui = document.getElementById("ui");
+    const startBtn = document.getElementById("startBtn");
+    const backBtn = document.getElementById("backBtn");
+
+    function resetGame() {
+      score = 0;
+      gameOver = false;
+      missiles = [];
+      player = {
+        x: canvas.width / 2,
+        y: canvas.height - 80,
+        width: 40,
+        height: 40,
+        color: "cyan"
+      };
+    }
+
+    function createMissile() {
+      const x = Math.random() * (canvas.width - 20);
+      missiles.push({ x: x, y: -40, width: 20, height: 40, color: "red" });
+    }
+
+    // Controls
+    document.addEventListener("mousemove", e => {
+      if (!gameRunning) return;
+      player.x = e.clientX - player.width / 2;
+    });
+
+    document.addEventListener("touchmove", e => {
+      if (!gameRunning) return;
+      const touch = e.touches[0];
+      player.x = touch.clientX - player.width / 2;
+    });
+
+    function update() {
+      if (!gameRunning || gameOver) return;
+
+      for (let i = 0; i < missiles.length; i++) {
+        missiles[i].y += 6;
+        if (
+          missiles[i].x < player.x + player.width &&
+          missiles[i].x + missiles[i].width > player.x &&
+          missiles[i].y < player.y + player.height &&
+          missiles[i].y + missiles[i].height > player.y
+        ) {
+          gameOver = true;
+          gameRunning = false;
+          showGameOver();
+        }
+      }
+      missiles = missiles.filter(m => m.y < canvas.height);
+      score++;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (gameRunning) {
+        // Player jet (triangle)
+        ctx.fillStyle = player.color;
+        ctx.beginPath();
+        ctx.moveTo(player.x + player.width / 2, player.y);
+        ctx.lineTo(player.x, player.y + player.height);
+        ctx.lineTo(player.x + player.width, player.y + player.height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Missiles
+        for (let m of missiles) {
+          ctx.fillStyle = m.color;
+          ctx.fillRect(m.x, m.y, m.width, m.height);
+        }
+
+        // Score
+        ctx.fillStyle = "white";
+        ctx.font = "22px Arial";
+        ctx.fillText("Score: " + score, 20, 40);
+      }
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Game Over screen
+    function showGameOver() {
+      ui.style.display = "flex";
+      ui.innerHTML = `
+        <h1>You Lost!</h1>
+        <p>Your score: ${score}</p>
+        <button id="playAgainBtn">Play Again</button>
+      `;
+      document.getElementById("playAgainBtn").onclick = () => {
+        resetGame();
+        ui.style.display = "none";
+        gameRunning = true;
+        backBtn.style.display = "block";
+      };
+    }
+
+    // Start game button
+    startBtn.onclick = () => {
+      resetGame();
+      ui.style.display = "none";
+      gameRunning = true;
+      backBtn.style.display = "block";
+    };
+
+    // Back button
+    backBtn.onclick = () => {
+      gameRunning = false;
+      ui.style.display = "flex";
+      ui.innerHTML = `
+        <h1>Welcome to the WarFacts Game</h1>
+        <p>Enjoy dodging the airstrikes!</p>
+        <button id="startBtn">Start</button>
+      `;
+      backBtn.style.display = "none";
+      document.getElementById("startBtn").onclick = () => {
+        resetGame();
+        ui.style.display = "none";
+        gameRunning = true;
+        backBtn.style.display = "block";
+      };
+    };
+
+    // Missile spawner
+    setInterval(() => {
+      if (gameRunning) createMissile();
+    }, 1000);
+
+    gameLoop();
+  </script>
+</body>
+</html>
